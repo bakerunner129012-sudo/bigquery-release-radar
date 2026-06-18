@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BigQuery Release Radar - Stay updated with the latest Google Cloud BigQuery releases and features. Select, format, and share updates to Twitter instantly.">
+    <title>BigQuery Release Radar // Live Updates & Share</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <!-- Radial background gradient animations -->
+    <div class="ambient-bg">
+        <div class="glow-orb blue-orb"></div>
+        <div class="glow-orb red-orb"></div>
+        <div class="glow-orb yellow-orb"></div>
+    </div>
+
+    <div class="dashboard-wrapper">
+        <!-- Top Navigation / Brand Header -->
+        <header class="app-header glass">
+            <div class="brand-section">
+                <div class="logo-container">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                    <i class="fa-solid fa-square-rss feeds-badge animate-pulse"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>BigQuery Release Radar</h1>
+                    <p class="subtitle">Real-time Google Cloud BigQuery Release Tracker</p>
+                </div>
+            </div>
+            
+            <div class="action-section">
+                <button id="btn-refresh" class="btn btn-primary" aria-label="Refresh release notes">
+                    <span id="spinner" class="spinner-icon hide"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+                    <span id="refresh-text"><i class="fa-solid fa-arrows-rotate"></i> Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="main-layout">
+            <!-- Sidebar / Control Panel -->
+            <section class="control-panel glass" aria-label="Controls and Statistics">
+                <!-- Status & Stats Card -->
+                <div class="panel-section">
+                    <h3>Workspace Status</h3>
+                    <div class="stats-list">
+                        <div class="stat-item">
+                            <span class="stat-title">Total Releases</span>
+                            <span class="stat-num" id="stat-total-notes">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-title">Latest Check</span>
+                            <span class="stat-detail" id="stat-last-checked">Never Checked</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Search & Filtering -->
+                <div class="panel-section">
+                    <h3>Filter & Refine</h3>
+                    <div class="filter-box">
+                        <label for="search-query">Search Notes</label>
+                        <div class="input-wrapper">
+                            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                            <input type="text" id="search-query" placeholder="Type keywords...">
+                        </div>
+                    </div>
+
+                    <div class="filter-box">
+                        <label for="filter-type">Update Type</label>
+                        <select id="filter-type" class="custom-select">
+                            <option value="all">All Types</option>
+                            <option value="feature">Features Only</option>
+                            <option value="change">Changes / Deprecations</option>
+                            <option value="general">Other Updates</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Protip / Instruction Panel -->
+                <div class="panel-section help-card">
+                    <div class="help-header">
+                        <i class="fa-brands fa-twitter twitter-color"></i>
+                        <h4>Sharing Feature</h4>
+                    </div>
+                    <p>Click the <strong>"Draft Tweet"</strong> button on any release update to automatically frame it into a tweet. You can customize the message before sending it to X / Twitter.</p>
+                </div>
+            </section>
+
+            <!-- Release Notes List Area -->
+            <section class="feed-container" aria-label="BigQuery Releases Feed">
+                <!-- Loading State Skeleton -->
+                <div id="loading-state" class="loading-state hide">
+                    <div class="skeleton-card glass">
+                        <div class="skeleton-header"></div>
+                        <div class="skeleton-body"></div>
+                        <div class="skeleton-footer"></div>
+                    </div>
+                    <div class="skeleton-card glass">
+                        <div class="skeleton-header"></div>
+                        <div class="skeleton-body"></div>
+                        <div class="skeleton-footer"></div>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="error-state glass hide">
+                    <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                    <h3>Failed to Fetch Release Notes</h3>
+                    <p id="error-msg">Something went wrong while connecting to the feed. Please try again.</p>
+                    <button id="btn-retry" class="btn btn-secondary">Retry Fetch</button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state glass hide">
+                    <i class="fa-solid fa-inbox empty-icon"></i>
+                    <h3>No Releases Found</h3>
+                    <p>Try clearing your search filters to see all available updates.</p>
+                </div>
+
+                <!-- Dynamic Releases Feed List -->
+                <div id="releases-feed" class="releases-feed">
+                    <!-- Release Note Cards are dynamically rendered here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Twitter Draft Creator Modal -->
+    <div id="tweet-modal" class="modal-overlay hide" aria-hidden="true" role="dialog" aria-labelledby="modal-title">
+        <div class="modal-card glass">
+            <div class="modal-header">
+                <div class="modal-title-area">
+                    <i class="fa-brands fa-twitter twitter-logo"></i>
+                    <h3 id="modal-title">Draft Your Tweet</h3>
+                </div>
+                <button id="btn-close-modal" class="btn-close" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-hint">Review and refine the draft text below. We've formatted it based on your selected release note update.</p>
+                
+                <div class="draft-textarea-container">
+                    <textarea id="tweet-content" rows="6" maxlength="280" placeholder="What would you like to tweet?"></textarea>
+                    <div class="textarea-indicators">
+                        <span id="char-counter">0 / 280</span>
+                    </div>
+                </div>
+
+                <!-- Note Preview Card inside Modal -->
+                <div class="source-preview">
+                    <span class="preview-label">Source Release:</span>
+                    <p id="modal-source-title" class="source-title"></p>
+                    <p id="modal-source-snippet" class="source-snippet"></p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btn-cancel-tweet" class="btn btn-secondary">Cancel</button>
+                <button id="btn-publish-tweet" class="btn btn-twitter">
+                    <i class="fa-brands fa-twitter"></i> Launch to Twitter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
